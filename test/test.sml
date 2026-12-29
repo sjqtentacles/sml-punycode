@@ -132,10 +132,29 @@ struct
       val () = checkCpsOpt "space is not a base36 digit"  (NONE, P.decode "ab cd")
       val () = checkCpsOpt "truncated variable-length integer"
                  (NONE, P.decode "-k")
+                 (* fails on the "-" already: with no basic code points before
+                    it, it is not consumed as a delimiter (see below). *)
+
+      val () = checkCpsOpt "truncated integer without a leading '-'" (NONE, P.decode "k")
                  (* single digit 'k' (value 10) with initial bias 72: at
                     k=36<=bias so t=tmin=1, and 10 is not < 1, so the decoder
                     expects another digit that never comes -- RFC 3492
                     sec 6.2 "fail if there was none to consume". *)
+
+      val () = section "decode: result is always re-encodable"
+      val () = checkCpsOpt "surrogate U+D800 -> NONE" (NONE, P.decode "ib9b")
+      val () = checkCpsOpt "\"a\" then surrogate U+D800 -> NONE" (NONE, P.decode "a-rc4g")
+      val () = check "every code point around the surrogate range decodes iff it encodes"
+                 (List.all (fn cp => (case P.encode [cp] of
+                                        NONE => false
+                                      | SOME s => P.decode s = SOME [cp]))
+                    [0xD7FE, 0xD7FF, 0xE000, 0xE001])
+
+      val () = section "decode: a leading '-' that is the last '-' is no delimiter"
+      val () = checkCpsOpt "\"-\" -> NONE" (NONE, P.decode "-")
+      val () = checkCpsOpt "\"-\" ^ sample (A) -> NONE" (NONE, P.decode ("-" ^ arabicPuny))
+      val () = checkCpsOpt "\"--\" is the encoding of \"-\"" (SOME [0x2D], P.decode "--")
+      val () = checkStrOpt "\"-\" encodes to \"--\"" (SOME "--", P.encode [0x2D])
 
       val () = section "encode: trivial pure-ASCII cases"
       val () = checkStrOpt "empty input"     (SOME "",    P.encode [])
@@ -156,6 +175,12 @@ struct
                  ("xn--" ^ czechPuny, P.toAscii czechCps)
       val () = checkCpsOpt "toUnicode of xn-- Czech label round-trips"
                  (SOME czechCps, P.toUnicode ("xn--" ^ czechPuny))
+      fun fails cps = (ignore (P.toAscii cps); false) handle Fail _ => true | _ => false
+      val () = check "toAscii of a negative code point raises Fail" (fails [~1])
+      val () = check "toAscii of a negative code point among ASCII raises Fail" (fails [97, ~1, 98])
+      val () = check "toAscii of a surrogate raises Fail" (fails [0xD800])
+      val () = checkString "toAscii of U+0000 and U+007F passes through"
+                 ("\000\127", P.toAscii [0, 0x7F])
       val () = checkCpsOpt "toUnicode: malformed xn-- payload -> NONE"
                  (NONE, P.toUnicode "xn--ab cd")
     in

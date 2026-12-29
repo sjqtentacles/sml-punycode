@@ -23,7 +23,7 @@ struct
      width -- necessary for the byte-identical dual-compiler contract. *)
   val overflowBound = 2147483647
 
-  fun isBasic cp = cp < 0x80
+  fun isBasic cp = cp >= 0 andalso cp < 0x80
 
   fun isValidCp cp =
     cp >= 0 andalso cp <= 0x10FFFF
@@ -68,6 +68,7 @@ struct
       val (basicLen, startIdx) =
         case findLastDelim s of
           NONE => (0, 0)
+        | SOME 0 => (0, 0)   (* no basic code points: "-" is not consumed *)
         | SOME i => (i, i + 1)
 
       fun collectBasic i acc =
@@ -131,7 +132,7 @@ struct
                             val n1 = n + i1 div (outLen + 1)
                             val i2 = i1 mod (outLen + 1)
                           in
-                            if n1 > 0x10FFFF then NONE
+                            if not (isValidCp n1) then NONE
                             else
                               outerLoop
                                 (pos1, n1, i2 + 1, newBias,
