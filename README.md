@@ -123,14 +123,14 @@ examples/
   demo.sml       RFC sample-string encode/decode + IDNA wrapper walkthrough
 test/
   harness.sml    shared assertion harness
-  test.sml       RFC 3492 sec 7.1 sample-string vectors + round trips (47 checks)
+  test.sml       RFC 3492 sec 7.1 sample-string vectors + round trips (59 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-47 deterministic checks, primarily transcribed from [RFC 3492 section
+59 deterministic checks, primarily transcribed from [RFC 3492 section
 7.1](https://www.rfc-editor.org/rfc/rfc3492#section-7.1) "Sample strings":
 Arabic, Chinese (simplified), Czech, Russian, and a mixed Japanese/ASCII
 sample (`<amuro><namie>-with-SUPER-MONKEYS`), each checked both directions
@@ -146,7 +146,8 @@ decoding/encoding pseudocode.
 
 Also covered: mixed-case base36-digit decoding (RFC 3492 sec 5's decoder
 requirement), invalid-code-point rejection (negative, beyond U+10FFFF, UTF-16
-surrogates), malformed/truncated Punycode payload rejection, the Bootstring
+surrogates), malformed/truncated Punycode payload rejection (including payloads that
+decode to a surrogate or start with a stray delimiter), the Bootstring
 algorithm's pure-ASCII trivial case (`encode` appends a bare `-` delimiter,
 per sample (S) `-> $1.00 <-` -> `-> $1.00 <--`), and the `toAscii`/`toUnicode`
 IDNA-label wrapper (which, unlike raw `encode`, passes pure-ASCII labels

@@ -55,8 +55,12 @@ sig
   (* Punycode-decode a Bootstring/base36 ASCII payload (no "xn--" prefix)
      back into Unicode code points. NONE if the string contains a
      non-ASCII/invalid digit character in the extended part, is truncated,
-     or overflows per RFC 3492 section 6.4. Accepts mixed-case base36
-     digits in the extended part per the RFC's decoder requirement. *)
+     overflows per RFC 3492 section 6.4, or yields a code point `encode`
+     would refuse (above U+10FFFF or a surrogate). A "-" at index 0 that is
+     the last one is an invalid digit, not a delimiter: RFC 3492 section 6.2
+     consumes the delimiter only after at least one basic code point. Accepts
+     mixed-case base36 digits in the extended part per the RFC's decoder
+     requirement. *)
   val decode : string -> int list option
 
   (* Full (mechanical) IDNA-label ToASCII: if every code point is already
